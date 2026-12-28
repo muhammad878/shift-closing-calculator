@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Closing — Report Sales Harian</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <!-- Top Utility Bar -->
+        <header class="topbar">
+            <div class="topbar-title">
+                <div class="topbar-meta">
+                    <a href="index.html" class="back-link">&larr; Beranda</a>
+                    <span class="meta-sep">/</span>
+                    <span class="eyebrow">OPERASIONAL SHIFT</span>
+                </div>
+                <h1>Kalkulator Closing</h1>
+            </div>
+            <div class="topbar-actions">
+                <button type="button" id="reset-btn" class="btn btn-ghost">Reset Angka</button>
+                <button type="button" id="copy-top-btn" class="btn btn-primary">Salin Report</button>
+            </div>
+        </header>
+
+        <!-- Main Operational Workbench -->
+        <main class="workbench">
+            <!-- Left Column: Structured Input Ledger -->
+            <section class="panel input-panel" aria-label="Input Data Closing">
+                <!-- Group 1: Identitas & Target -->
+                <div class="ledger-group">
+                    <div class="group-header">
+                        <h2>01 · Identitas &amp; Target Bulanan</h2>
+                        <span class="group-note">Tersimpan otomatis di perangkat</span>
+                    </div>
+
+                    <div class="field-grid cols-2">
+                        <div class="field span-2">
+                            <label for="c-toko">Nama Outlet / Toko</label>
+                            <input type="text" id="c-toko" placeholder="Contoh: Kedai Kopi Cabang Utama" autocomplete="off">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-tanggal">Tanggal Closing</label>
+                            <input type="date" id="c-tanggal">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-jam">Jam Closing</label>
+                            <input type="text" id="c-jam" value="23:50 closing" placeholder="23:50 closing">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-hari">Hari Ke- (Bulan Ini)</label>
+                            <input type="number" id="c-hari" min="1" max="31" inputmode="numeric" placeholder="1">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-target-pv">Target Avg PV</label>
+                            <input type="number" id="c-target-pv" min="0" inputmode="numeric" value="260" placeholder="260">
+                        </div>
+
+                        <div class="field span-2">
+                            <div class="label-row">
+                                <label for="c-target-sales">Target Sales Bulanan (Rp)</label>
+                                <span class="fmt-hint" id="hint-target-sales">Rp 180.000.000</span>
+                            </div>
+                            <input type="number" id="c-target-sales" min="0" inputmode="numeric" value="180000000" placeholder="180000000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 2: Sales & PV -->
+                <div class="ledger-group">
+                    <div class="group-header">
+                        <h2>02 · Pencapaian Sales &amp; PV</h2>
+                        <span class="group-note">Angka tanpa titik/koma</span>
+                    </div>
+
+                    <div class="field-grid cols-2">
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="c-sales-today">Sales Hari Ini (Rp)</label>
+                                <span class="fmt-hint" id="hint-sales-today">—</span>
+                            </div>
+                            <input type="number" id="c-sales-today" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="c-sales-akum">Sales Akumulasi H1–Now (Rp)</label>
+                                <span class="fmt-hint" id="hint-sales-akum">—</span>
+                            </div>
+                            <input type="number" id="c-sales-akum" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-pv-today">PV Hari Ini</label>
+                            <input type="number" id="c-pv-today" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-pv-akum">PV Akumulasi H1–Now</label>
+                            <input type="number" id="c-pv-akum" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 3: Focus Product -->
+                <div class="ledger-group">
+                    <div class="group-header">
+                        <h2>03 · Focus Product</h2>
+                        <span class="group-note">Rasio otomatis terhadap PV hari ini</span>
+                    </div>
+
+                    <div class="field-grid cols-3">
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="c-soe">SOE</label>
+                                <span class="pct-tag" id="tag-soe">0%</span>
+                            </div>
+                            <input type="number" id="c-soe" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="c-food">Food</label>
+                                <span class="pct-tag" id="tag-food">0%</span>
+                            </div>
+                            <input type="number" id="c-food" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="c-med">Medium Cup</label>
+                                <span class="pct-tag" id="tag-med">0%</span>
+                            </div>
+                            <input type="number" id="c-med" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 4: Combo & Add On -->
+                <div class="ledger-group">
+                    <div class="group-header">
+                        <h2>04 · Combo &amp; Add On</h2>
+                    </div>
+
+                    <div class="field-grid cols-3">
+                        <div class="field">
+                            <label for="c-df">Drink + Food</label>
+                            <input type="number" id="c-df" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-dd">Drink + Drink</label>
+                            <input type="number" id="c-dd" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+
+                        <div class="field">
+                            <label for="c-addon">Add On</label>
+                            <input type="number" id="c-addon" min="0" inputmode="numeric" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 5: Catatan -->
+                <div class="ledger-group ledger-group-last">
+                    <div class="group-header">
+                        <h2>05 · Catatan Closing</h2>
+                        <span class="group-note">Opsional</span>
+                    </div>
+
+                    <div class="field-grid cols-2">
+                        <div class="field">
+                            <label for="c-review">Update / Review</label>
+                            <textarea id="c-review" rows="2" placeholder="Kosongkan jika tidak ada catatan"></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label for="c-rawmat">Raw Mat Kosong</label>
+                            <textarea id="c-rawmat" rows="2" placeholder="Contoh: Milk powder, Sirup vanilla"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Sticky Live Metrics & Receipt Preview -->
+            <aside class="output-column" aria-label="Ringkasan dan Hasil Report">
+                <!-- Live KPI Strip -->
+                <section class="panel metrics-panel">
+                    <div class="metrics-grid">
+                        <div class="metric-cell">
+                            <span class="metric-label">Capaian Sales</span>
+                            <strong class="metric-value" id="kpi-sales-pct">—</strong>
+                            <div class="progress-track" aria-hidden="true">
+                                <div class="progress-fill" id="bar-sales-pct"></div>
+                            </div>
+                        </div>
+
+                        <div class="metric-cell">
+                            <span class="metric-label">Avg PV / Hari</span>
+                            <strong class="metric-value" id="kpi-avg-pv">—</strong>
+                            <span class="metric-sub" id="kpi-pv-pct">Target: 260</span>
+                        </div>
+
+                        <div class="metric-cell">
+                            <span class="metric-label">Sisa Target Sales</span>
+                            <strong class="metric-value metric-sm" id="kpi-sales-rem">—</strong>
+                            <span class="metric-sub" id="kpi-daily-need">Perlu data akumulasi</span>
+                        </div>
+
+                        <div class="metric-cell">
+                            <span class="metric-label">Total Combo &amp; Add On</span>
+                            <strong class="metric-value" id="kpi-combo-total">0</strong>
+                            <span class="metric-sub" id="kpi-focus-summary">Focus: 0 item</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Thermal Receipt Preview -->
+                <section class="panel receipt-panel">
+                    <div class="receipt-header">
+                        <div>
+                            <h2>Pratinjau Report</h2>
+                            <p class="receipt-sub">Diperbarui langsung saat mengetik</p>
+                        </div>
+                        <span class="status-pill" id="validation-pill">Siap Diisi</span>
+                    </div>
+
+                    <div class="receipt-paper">
+                        <textarea id="report-output" readonly spellcheck="false" aria-label="Teks Report Closing"></textarea>
+                    </div>
+
+                    <div class="receipt-actions">
+                        <button type="button" id="copy-report-btn" class="btn btn-primary btn-full">Salin Teks Report</button>
+                        <button type="button" id="save-history-btn" class="btn btn-secondary">Simpan Riwayat</button>
+                    </div>
+                </section>
+
+                <!-- Compact Local History -->
+                <section class="panel history-panel">
+                    <div class="history-header">
+                        <h2>Riwayat Closing Lokal</h2>
+                        <button type="button" id="clear-history-btn" class="text-btn">Hapus Semua</button>
+                    </div>
+                    <div id="history-list" class="history-list">
+                        <!-- Rendered by JS -->
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

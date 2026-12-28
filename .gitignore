@@ -1,0 +1,13 @@
+# Local notes & reference files (excluded from repository)
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.txt
+mengerjakan.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.cursor/

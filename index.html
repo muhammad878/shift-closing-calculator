@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Closing — Alat Hitung Report Shift Harian</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="landing.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="landing-shell">
+        <header class="landing-nav">
+            <div class="brand-mark">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <span>CLOSING LEDGER · 01</span>
+            </div>
+            <a href="kalkulator.html" class="nav-link">Buka Kalkulator</a>
+        </header>
+
+        <main class="hero-grid">
+            <section class="hero-copy">
+                <span class="eyebrow">UTILITAS CLOSING SHIFT HARIAN</span>
+                <h1>Hitung Closing Lebih Cepat &amp; Presisi.</h1>
+                <p class="hero-lead">
+                    Kalkulator khusus perhitungan laporan closing harian. Masukkan sales, PV, focus product, dan combo — persentase target serta teks report langsung tersusun siap salin.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="kalkulator.html" class="cta-primary">
+                        <span>Masuk ke Kalkulator</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <span class="cta-note">Tanpa login · Simpan lokal otomatis</span>
+                </div>
+
+                <ul class="spec-list">
+                    <li>
+                        <span class="spec-num">01</span>
+                        <span class="spec-text"><strong>Kalkulasi Target Real-Time</strong> — Capaian sales bulanan, rata-rata PV harian, dan estimasi sisa target per hari.</span>
+                    </li>
+                    <li>
+                        <span class="spec-num">02</span>
+                        <span class="spec-text"><strong>Rasio Focus Product Otomatis</strong> — Hitung persentase SOE, Food, dan Medium Cup terhadap PV hari ini tanpa salah pembulatan.</span>
+                    </li>
+                    <li>
+                        <span class="spec-num">03</span>
+                        <span class="spec-text"><strong>Format Report Siap Kirim</strong> — Pratinjau struk teks instan dengan satu klik salin dan riwayat closing lokal.</span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="stage-card" aria-label="Model 3D Kalkulator Interaktif">
+                <div class="stage-bar">
+                    <span class="stage-title">MODEL 3D · DESK CALCULATOR</span>
+                    <span class="stage-readout" id="stage-readout">LCD: 0</span>
+                </div>
+
+                <div class="canvas-wrap" id="calc-stage">
+                    <div class="stage-fallback" id="stage-fallback">
+                        Pratinjau 3D memerlukan browser dengan dukungan WebGL &amp; koneksi internet untuk memuat Three.js. Anda tetap dapat langsung masuk ke halaman kalkulator.
+                    </div>
+                </div>
+
+                <div class="stage-footer">
+                    <span>Seret untuk memutar · Klik tombol pada kalkulator 3D untuk mencoba</span>
+                    <button type="button" class="stage-reset-btn" id="reset-view-btn">Reset Sudut</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="landing-footer">
+            <span>Mode Operasional · Format Report Closing Harian</span>
+            <span>Interactive Three.js Asset</span>
+        </footer>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+        const container = document.getElementById('calc-stage');
+        const fallbackEl = document.getElementById('stage-fallback');
+        const readoutEl = document.getElementById('stage-readout');
+        const resetViewBtn = document.getElementById('reset-view-btn');
+
+        let renderer;
+        try {
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        } catch (err) {
+            fallbackEl.style.display = 'flex';
+            throw err;
+        }
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+
+        // Studio IBL for crisp specular response on glass LCD, metal rails & satin keys
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.72;
+
+        const camera = new THREE.PerspectiveCamera(34, container.clientWidth / container.clientHeight, 0.1, 100);
+        const defaultCamPos = new THREE.Vector3(2.55, 3.65, 5.1);
+        const defaultTarget = new THREE.Vector3(0, 0.15, 0);
+        camera.position.copy(defaultCamPos);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enablePan = false;
+        controls.minDistance = 4.0;
+        controls.maxDistance = 8.2;
+        controls.minPolarAngle = 0.28;
+        controls.maxPolarAngle = Math.PI / 2.15;
+        controls.target.copy(defaultTarget);
+
+        // Lighting: angled warm studio key + cool subtle rim + fill
+        const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xcbc4b6, 0.7);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfff8ee, 2.3);
+        keyLight.position.set(4.5, 7.5, 4.2);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 20;
+        keyLight.shadow.camera.left = -4.5;
+        keyLight.shadow.camera.right = 4.5;
+        keyLight.shadow.camera.top = 4.5;
+        keyLight.shadow.camera.bottom = -4.5;
+        keyLight.shadow.normalBias = 0.025;
+        keyLight.shadow.bias = -0.0002;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xdce7f5, 0.85);
+        rimLight.position.set(-5, 3.5, -4);
+        scene.add(rimLight);
+
+        // Soft studio shadow receiver plane
+        const shadowFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(18, 18),
+            new THREE.ShadowMaterial({ opacity: 0.16 })
+        );
+        shadowFloor.rotation.x = -Math.PI / 2;
+        shadowFloor.position.y = -0.45;
+        shadowFloor.receiveShadow = true;
+        scene.add(shadowFloor);
+
+        // ---- PROCEDURAL TEXTURES ----
+        function createKeyTexture(label, bgHex, fgHex, aspect = 1) {
+            const canvas = document.createElement('canvas');
+            const h = 256;
+            const w = Math.max(256, Math.round(h * aspect));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgHex;
+            ctx.fillRect(0, 0, w, h);
+
+            // Subtle matte micro-grain
+            ctx.fillStyle = 'rgba(255,255,255,0.025)';
+            for (let i = 0; i < Math.round(650 * aspect); i++) {
+                const x = (i * 73) % w;
+                const y = (i * 139) % h;
+                ctx.fillRect(x, y, 2, 2);
+            }
+
+            ctx.fillStyle = fgHex;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const fontSize = label.length > 1 ? 86 : 112;
+            ctx.font = `600 ${fontSize}px "IBM Plex Mono", monospace`;
+            ctx.fillText(label, w / 2, h / 2 + 6);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            return tex;
+        }
+
+        // Dynamic LCD screen canvas texture
+        const lcdCanvas = document.createElement('canvas');
+        lcdCanvas.width = 1024;
+        lcdCanvas.height = 320;
+        const lcdCtx = lcdCanvas.getContext('2d');
+        const lcdTexture = new THREE.CanvasTexture(lcdCanvas);
+        lcdTexture.colorSpace = THREE.SRGBColorSpace;
+        lcdTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+        const calcState = {
+            current: '0',
+            stored: null,
+            operator: null,
+            resetNext: false,
+            expr: 'CLOSING · READY'
+        };
+
+        function formatDisplayNum(str) {
+            if (str === 'ERROR') return 'ERROR';
+            const clean = str.slice(0, 12);
+            if (clean.includes('.') || clean.endsWith('.')) return clean;
+            const n = Number(clean);
+            if (!Number.isFinite(n)) return clean;
+            return new Intl.NumberFormat('id-ID').format(n);
+        }
+
+        function redrawLCD() {
+            const w = lcdCanvas.width;
+            const h = lcdCanvas.height;
+
+            // Classic olive-sage matte LCD background
+            const grad = lcdCtx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#C4CDB7');
+            grad.addColorStop(1, '#B6C0A8');
+            lcdCtx.fillStyle = grad;
+            lcdCtx.fillRect(0, 0, w, h);
+
+            // Subtle LCD dot grid
+            lcdCtx.fillStyle = 'rgba(24, 30, 22, 0.045)';
+            for (let y = 12; y < h; y += 10) {
+                for (let x = 12; x < w; x += 10) {
+                    lcdCtx.fillRect(x, y, 2, 2);
+                }
+            }
+
+            // Inner frame hairline
+            lcdCtx.strokeStyle = 'rgba(24, 30, 22, 0.18)';
+            lcdCtx.lineWidth = 3;
+            lcdCtx.strokeRect(18, 18, w - 36, h - 36);
+
+            // Top status bar
+            lcdCtx.fillStyle = '#2A3326';
+            lcdCtx.font = '600 28px "IBM Plex Mono", monospace';
+            lcdCtx.textAlign = 'left';
+            lcdCtx.textBaseline = 'top';
+            lcdCtx.fillText(calcState.expr, 40, 36);
+
+            lcdCtx.textAlign = 'right';
+            lcdCtx.fillText('CALC-01', w - 40, 36);
+
+            // Ghost 88888888 segments behind digits for real LCD feel
+            lcdCtx.fillStyle = 'rgba(24, 30, 22, 0.06)';
+            lcdCtx.font = '600 132px "IBM Plex Mono", monospace';
+            lcdCtx.textAlign = 'right';
+            lcdCtx.textBaseline = 'bottom';
+            lcdCtx.fillText('888.888.888', w - 40, h - 30);
+
+            // Main digits
+            const formatted = formatDisplayNum(calcState.current);
+            lcdCtx.fillStyle = '#161C14';
+            const digitSize = formatted.length > 10 ? 102 : 128;
+            lcdCtx.font = `600 ${digitSize}px "IBM Plex Mono", monospace`;
+            lcdCtx.fillText(formatted, w - 40, h - 30);
+
+            lcdTexture.needsUpdate = true;
+            readoutEl.textContent = `LCD: ${formatted}`;
+        }
+
+        function handleKeyInput(label) {
+            if (label === 'C') {
+                calcState.current = '0';
+                calcState.stored = null;
+                calcState.operator = null;
+                calcState.resetNext = false;
+                calcState.expr = 'CLOSING · READY';
+                redrawLCD();
+                return;
+            }
+
+            if (label === '⌫') {
+                if (calcState.resetNext || calcState.current === 'ERROR') {
+                    calcState.current = '0';
+                    calcState.resetNext = false;
+                } else {
+                    calcState.current = calcState.current.length > 1 ? calcState.current.slice(0, -1) : '0';
+                }
+                redrawLCD();
+                return;
+            }
+
+            if (label === '%') {
+                const v = parseFloat(calcState.current);
+                if (Number.isFinite(v)) {
+                    calcState.current = String(Math.round((v / 100) * 10000) / 10000);
+                    calcState.expr = 'PERCENT';
+                }
+                redrawLCD();
+                return;
+            }
+
+            if (['÷', '×', '-', '+'].includes(label)) {
+                calcState.stored = parseFloat(calcState.current);
+                calcState.operator = label;
+                calcState.resetNext = true;
+                calcState.expr = `${formatDisplayNum(calcState.current)} ${label}`;
+                redrawLCD();
+                return;
+            }
+
+            if (label === '=') {
+                if (calcState.operator !== null && calcState.stored !== null) {
+                    const a = calcState.stored;
+                    const b = parseFloat(calcState.current);
+                    let res = b;
+                    if (calcState.operator === '+') res = a + b;
+                    else if (calcState.operator === '-') res = a - b;
+                    else if (calcState.operator === '×') res = a * b;
+                    else if (calcState.operator === '÷') res = b === 0 ? NaN : a / b;
+
+                    calcState.expr = `${formatDisplayNum(String(a))} ${calcState.operator} ${formatDisplayNum(String(b))} =`;
+                    calcState.current = Number.isFinite(res) ? String(Math.round(res * 1000) / 1000) : 'ERROR';
+                    calcState.stored = null;
+                    calcState.operator = null;
+                    calcState.resetNext = true;
+                    redrawLCD();
+                }
+                return;
+            }
+
+            if (label === '.') {
+                if (calcState.resetNext) {
+                    calcState.current = '0.';
+                    calcState.resetNext = false;
+                } else if (!calcState.current.includes('.')) {
+                    calcState.current += '.';
+                }
+                redrawLCD();
+                return;
+            }
+
+            // Digit 0-9
+            if (calcState.resetNext || calcState.current === '0' || calcState.current === 'ERROR') {
+                calcState.current = label;
+                calcState.resetNext = false;
+            } else if (calcState.current.length < 10) {
+                calcState.current += label;
+            }
+            redrawLCD();
+        }
+
+        // ---- BUILD HIGH-DETAIL 3D CALCULATOR ASSET ----
+        const calculatorRoot = new THREE.Group();
+        scene.add(calculatorRoot);
+
+        // Slight ergonomic desk tilt
+        const tiltGroup = new THREE.Group();
+        tiltGroup.rotation.x = 0.14;
+        calculatorRoot.add(tiltGroup);
+
+        // Materials
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0x242321,
+            roughness: 0.42,
+            metalness: 0.08
+        });
+
+        const topPlateMat = new THREE.MeshStandardMaterial({
+            color: 0x1d1c1a,
+            roughness: 0.48,
+            metalness: 0.06
+        });
+
+        const metalTrimMat = new THREE.MeshStandardMaterial({
+            color: 0xc8c2b6,
+            roughness: 0.24,
+            metalness: 0.85
+        });
+
+        const bezelMat = new THREE.MeshStandardMaterial({
+            color: 0x121210,
+            roughness: 0.22,
+            metalness: 0.18
+        });
+
+        const footMat = new THREE.MeshStandardMaterial({
+            color: 0x141413,
+            roughness: 0.85,
+            metalness: 0.0
+        });
+
+        // 1. Main Chassis Body (RoundedBox)
+        const chassis = new THREE.Mesh(
+            new RoundedBoxGeometry(2.68, 0.34, 3.82, 6, 0.11),
+            bodyMat
+        );
+        chassis.castShadow = true;
+        chassis.receiveShadow = true;
+        tiltGroup.add(chassis);
+
+        // 2. Brushed Aluminum Side Accent Rails
+        const railGeo = new RoundedBoxGeometry(0.05, 0.1, 3.45, 3, 0.02);
+        const leftRail = new THREE.Mesh(railGeo, metalTrimMat);
+        leftRail.position.set(-1.33, 0.02, 0);
+        const rightRail = new THREE.Mesh(railGeo, metalTrimMat);
+        rightRail.position.set(1.33, 0.02, 0);
+        tiltGroup.add(leftRail, rightRail);
+
+        // 3. Recessed Key-Well Deck Plate
+        const keyDeck = new THREE.Mesh(
+            new RoundedBoxGeometry(2.38, 0.04, 2.34, 4, 0.05),
+            topPlateMat
+        );
+        keyDeck.position.set(0, 0.165, 0.56);
+        keyDeck.receiveShadow = true;
+        tiltGroup.add(keyDeck);
+
+        // 4. Rubber Desk Feet (4 corners underneath)
+        const footGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.06, 20);
+        [
+            [-1.02, -0.19, -1.55],
+            [1.02, -0.19, -1.55],
+            [-1.02, -0.19, 1.55],
+            [1.02, -0.19, 1.55]
+        ].forEach(([x, y, z]) => {
+            const foot = new THREE.Mesh(footGeo, footMat);
+            foot.position.set(x, y, z);
+            foot.castShadow = true;
+            tiltGroup.add(foot);
+        });
+
+        // 5. Raised Display Housing + Bezel
+        const screenHousing = new THREE.Mesh(
+            new RoundedBoxGeometry(2.38, 0.11, 1.02, 5, 0.04),
+            bezelMat
+        );
+        screenHousing.position.set(0, 0.18, -1.22);
+        screenHousing.castShadow = true;
+        screenHousing.receiveShadow = true;
+        tiltGroup.add(screenHousing);
+
+        // 6. Dynamic LCD Plane
+        const lcdMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.14, 0.68),
+            new THREE.MeshStandardMaterial({
+                map: lcdTexture,
+                roughness: 0.35,
+                metalness: 0.02
+            })
+        );
+        lcdMesh.rotation.x = -Math.PI / 2;
+        lcdMesh.position.set(0, 0.245, -1.28);
+        tiltGroup.add(lcdMesh);
+
+        // 7. Glossy Protective Glass Cover over LCD (separated >= 0.015 to avoid z-fighting)
+        const glassCover = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.18, 0.72),
+            new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.12,
+                roughness: 0.06,
+                metalness: 0.05,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.05
+            })
+        );
+        glassCover.rotation.x = -Math.PI / 2;
+        glassCover.position.set(0, 0.262, -1.28);
+        tiltGroup.add(glassCover);
+
+        // 8. Solar Strip (4 photovoltaic cells + silver dividers)
+        const solarFrame = new THREE.Mesh(
+            new RoundedBoxGeometry(0.86, 0.03, 0.16, 2, 0.01),
+            bezelMat
+        );
+        solarFrame.position.set(0.64, 0.232, -0.82);
+        tiltGroup.add(solarFrame);
+
+        const solarCellMat = new THREE.MeshStandardMaterial({
+            color: 0x2f251e,
+            roughness: 0.18,
+            metalness: 0.45
+        });
+        for (let i = 0; i < 4; i++) {
+            const cell = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.11), solarCellMat);
+            cell.position.set(0.34 + i * 0.2, 0.246, -0.82);
+            tiltGroup.add(cell);
+        }
+
+        // 9. Minimal Industrial Serial Accent Pill (left of solar strip)
+        const badgeAccent = new THREE.Mesh(
+            new RoundedBoxGeometry(0.36, 0.022, 0.07, 2, 0.01),
+            new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.35, metalness: 0.1 })
+        );
+        badgeAccent.position.set(-0.9, 0.238, -0.82);
+        tiltGroup.add(badgeAccent);
+
+        // 10. 20 Sculpted Interactive 3D Keycaps (4 cols x 5 rows)
+        const keyRows = [
+            [
+                { label: 'C', bg: '#B45309', fg: '#FFFFFF', side: 0x92400e },
+                { label: '%', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa },
+                { label: '⌫', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa },
+                { label: '÷', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa }
+            ],
+            [
+                { label: '7', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '8', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '9', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '×', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa }
+            ],
+            [
+                { label: '4', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '5', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '6', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '-', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa }
+            ],
+            [
+                { label: '1', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '2', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '3', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '+', bg: '#D6D1C6', fg: '#181715', side: 0xbcb6aa }
+            ],
+            [
+                { label: '0', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c, span: 2 },
+                { label: '.', bg: '#2C2B28', fg: '#F5F3EE', side: 0x1f1e1c },
+                { label: '=', bg: '#C2410C', fg: '#FFFFFF', side: 0x9a3412 }
+            ]
+        ];
+
+        const interactiveKeys = [];
+        const keyBaseY = 0.245;
+        const startX = -0.84;
+        const startZ = -0.34;
+        const gapX = 0.56;
+        const gapZ = 0.45;
+
+        keyRows.forEach((row, rIdx) => {
+            let cOffset = 0;
+            row.forEach((keyDef) => {
+                const span = keyDef.span || 1;
+                const width = span === 2 ? 1.02 : 0.46;
+                const depth = 0.36;
+                const height = 0.14;
+
+                const keyGroup = new THREE.Group();
+                const xPos = startX + cOffset * gapX + (span === 2 ? gapX * 0.5 : 0);
+                const zPos = startZ + rIdx * gapZ;
+                keyGroup.position.set(xPos, keyBaseY, zPos);
+
+                const bodyMesh = new THREE.Mesh(
+                    new RoundedBoxGeometry(width, height, depth, 4, 0.04),
+                    new THREE.MeshStandardMaterial({
+                        color: keyDef.side,
+                        roughness: 0.42,
+                        metalness: 0.05
+                    })
+                );
+                bodyMesh.castShadow = true;
+                bodyMesh.receiveShadow = true;
+                bodyMesh.userData = { keyLabel: keyDef.label, parentGroup: keyGroup };
+                keyGroup.add(bodyMesh);
+
+                const capW = width - 0.07;
+                const capD = depth - 0.07;
+                const topCap = new THREE.Mesh(
+                    new THREE.PlaneGeometry(capW, capD),
+                    new THREE.MeshStandardMaterial({
+                        map: createKeyTexture(keyDef.label, keyDef.bg, keyDef.fg, capW / capD),
+                        roughness: 0.45,
+                        metalness: 0.02
+                    })
+                );
+                topCap.rotation.x = -Math.PI / 2;
+                topCap.position.y = height / 2 + 0.004;
+                topCap.userData = { keyLabel: keyDef.label, parentGroup: keyGroup };
+                keyGroup.add(topCap);
+
+                keyGroup.userData = {
+                    baseY: keyBaseY,
+                    pressOffset: 0,
+                    targetOffset: 0,
+                    label: keyDef.label
+                };
+
+                tiltGroup.add(keyGroup);
+                interactiveKeys.push(bodyMesh, topCap);
+                cOffset += span;
+            });
+        });
+
+        // Initial display render
+        redrawLCD();
+
+        // ---- INTERACTION (RAYCAST CLICK & HOVER) ----
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downPos = { x: 0, y: 0 };
+        let userInteracting = false;
+
+        controls.addEventListener('start', () => { userInteracting = true; });
+        controls.addEventListener('end', () => { userInteracting = false; });
+
+        function setPointerFromEvent(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            downPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            if (userInteracting) return;
+            setPointerFromEvent(e);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveKeys, false);
+            container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+            if (dist > 6) return; // Dragged to orbit, not a key press
+
+            setPointerFromEvent(e);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveKeys, false);
+            if (hits.length > 0) {
+                const { keyLabel, parentGroup } = hits[0].object.userData;
+                parentGroup.userData.pressOffset = -0.055;
+                handleKeyInput(keyLabel);
+            }
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            camera.position.copy(defaultCamPos);
+            controls.target.copy(defaultTarget);
+            controls.update();
+        });
+
+        // ---- ANIMATION LOOP (Three.js r188 Timer + setAnimationLoop) ----
+        const timer = new THREE.Timer();
+        timer.connect(document);
+
+        function animate() {
+            timer.update();
+            const dt = Math.min(timer.getDelta(), 0.05);
+            const elapsed = timer.getElapsed();
+
+            // Gentle floating breath + subtle exhibition sway
+            calculatorRoot.position.y = Math.sin(elapsed * 1.15) * 0.045;
+            if (!userInteracting) {
+                calculatorRoot.rotation.y = Math.sin(elapsed * 0.45) * 0.14;
+            }
+
+            // Smooth spring return for pressed 3D keycaps
+            const seenGroups = new Set();
+            for (const mesh of interactiveKeys) {
+                const grp = mesh.userData.parentGroup;
+                if (seenGroups.has(grp)) continue;
+                seenGroups.add(grp);
+                if (Math.abs(grp.userData.pressOffset) > 0.0005) {
+                    grp.userData.pressOffset *= Math.exp(-14 * dt);
+                    grp.position.y = grp.userData.baseY + grp.userData.pressOffset;
+                } else {
+                    grp.userData.pressOffset = 0;
+                    grp.position.y = grp.userData.baseY;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        renderer.setAnimationLoop(animate);
+
+        // Responsive ResizeObserver
+        const resizeObserver = new ResizeObserver(() => {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        });
+        resizeObserver.observe(container);
+    </script>
+</body>
+</html>
